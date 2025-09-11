@@ -1,0 +1,624 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Database Chatbot - Natural Language Query Interface</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: #f8fafc;
+            min-height: 100vh;
+            padding: 20px;
+            color: #374151;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.05), 0 1px 3px rgba(0, 0, 0, 0.1);
+            overflow: hidden;
+            border: 1px solid #e5e7eb;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 2.2rem;
+            margin-bottom: 8px;
+            font-weight: 700;
+        }
+
+        .header p {
+            font-size: 1rem;
+            opacity: 0.9;
+            font-weight: 400;
+        }
+
+        .main-content {
+            padding: 40px;
+        }
+
+        .form-section {
+            background: white;
+            border-radius: 8px;
+            padding: 30px;
+            margin-bottom: 30px;
+            border: 1px solid #e5e7eb;
+        }
+
+        .form-group {
+            margin-bottom: 25px;
+        }
+
+        .form-group label {
+            display: block;
+            margin-bottom: 6px;
+            font-weight: 600;
+            color: #374151;
+            font-size: 0.95rem;
+        }
+
+        .form-group input,
+        .form-group textarea {
+            width: 100%;
+            padding: 12px 16px;
+            border: 1px solid #d1d5db;
+            border-radius: 6px;
+            font-size: 1rem;
+            transition: all 0.2s ease;
+            font-family: inherit;
+            background: white;
+        }
+
+        .form-group input:focus,
+        .form-group textarea:focus {
+            outline: none;
+            border-color: #4f46e5;
+            box-shadow: 0 0 0 3px rgba(79, 70, 229, 0.1);
+        }
+
+        .form-group textarea {
+            resize: vertical;
+            min-height: 120px;
+        }
+
+        .submit-btn {
+            background: linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%);
+            color: white;
+            border: none;
+            padding: 14px 24px;
+            border-radius: 6px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.2s ease;
+            width: 100%;
+        }
+
+        .submit-btn:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 4px 12px rgba(79, 70, 229, 0.3);
+        }
+
+        .submit-btn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 20px;
+        }
+
+        .spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #4f46e5;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 15px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .results-section {
+            display: none;
+            margin-top: 30px;
+        }
+
+        .result-card {
+            background: white;
+            border-radius: 8px;
+            padding: 24px;
+            margin-bottom: 20px;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+            border: 1px solid #e5e7eb;
+        }
+
+        .result-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 20px;
+            padding-bottom: 15px;
+            border-bottom: 2px solid #f3f4f6;
+        }
+
+        .result-title {
+            font-size: 1.3rem;
+            font-weight: 700;
+            color: #111827;
+        }
+
+        .result-meta {
+            display: flex;
+            gap: 20px;
+            font-size: 0.9rem;
+            color: #6b7280;
+        }
+
+        .meta-item {
+            display: flex;
+            align-items: center;
+            gap: 5px;
+        }
+
+        .meta-item strong {
+            color: #374151;
+        }
+
+        .query-display {
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 6px;
+            padding: 16px;
+            margin-bottom: 20px;
+            font-family: 'Courier New', monospace;
+            font-size: 0.9rem;
+            color: #374151;
+            overflow-x: auto;
+        }
+
+        .results-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 15px;
+            background: white;
+            border-radius: 6px;
+            overflow: hidden;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+            border: 1px solid #e5e7eb;
+        }
+
+        .results-table th {
+            background: #f8fafc;
+            padding: 15px;
+            text-align: left;
+            font-weight: 600;
+            color: #374151;
+            border-bottom: 2px solid #e5e7eb;
+        }
+
+        .results-table td {
+            padding: 12px 15px;
+            border-bottom: 1px solid #f3f4f6;
+            color: #374151;
+        }
+
+        .results-table tr:hover {
+            background: #f9fafb;
+        }
+
+        .error-message {
+            background: #fef2f2;
+            border: 1px solid #fecaca;
+            color: #dc2626;
+            padding: 15px;
+            border-radius: 10px;
+            margin-top: 20px;
+            font-weight: 500;
+        }
+
+        .success-message {
+            background: #f0fdf4;
+            border: 1px solid #bbf7d0;
+            color: #16a34a;
+            padding: 15px;
+            border-radius: 10px;
+            margin-top: 20px;
+            font-weight: 500;
+        }
+
+        .example-queries {
+            background: #f8fafc;
+            border: 1px solid #e5e7eb;
+            border-radius: 8px;
+            padding: 20px;
+            margin-top: 20px;
+        }
+
+        .example-queries h3 {
+            color: #374151;
+            margin-bottom: 15px;
+            font-size: 1.1rem;
+            font-weight: 600;
+        }
+
+        .example-list {
+            list-style: none;
+            padding: 0;
+        }
+
+        .example-list li {
+            padding: 8px 0;
+            color: #6b7280;
+            cursor: pointer;
+            border-radius: 4px;
+            padding-left: 10px;
+            transition: background 0.2s ease;
+        }
+
+        .example-list li:hover {
+            background: #f3f4f6;
+            color: #374151;
+        }
+
+        .collections-section {
+            margin-bottom: 20px;
+        }
+
+        .collections-btn {
+            background: #4f46e5;
+            color: white;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 6px;
+            font-size: 0.9rem;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .collections-btn:hover {
+            background: #4338ca;
+        }
+
+        .collections-list {
+            margin-top: 15px;
+            display: none;
+        }
+
+        .collection-item {
+            background: #f9fafb;
+            padding: 8px 12px;
+            border-radius: 4px;
+            margin: 4px 0;
+            font-family: monospace;
+            font-size: 0.9rem;
+            color: #374151;
+            border: 1px solid #e5e7eb;
+            cursor: pointer;
+            transition: all 0.2s ease;
+        }
+
+        .collection-item:hover {
+            background: #f3f4f6;
+            border-color: #4f46e5;
+        }
+
+        @media (max-width: 768px) {
+            .container {
+                margin: 10px;
+                border-radius: 8px;
+            }
+
+            .header {
+                padding: 20px;
+            }
+
+            .header h1 {
+                font-size: 2rem;
+            }
+
+            .main-content {
+                padding: 20px;
+            }
+
+            .result-meta {
+                flex-direction: column;
+                gap: 10px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🔍 Database Chatbot</h1>
+            <p>Ask questions in natural language and get data from your MongoDB collections</p>
+        </div>
+
+        <div class="main-content">
+            <div class="form-section">
+                <div class="collections-section">
+                    <button class="collections-btn" onclick="loadCollections()">📋 View Available Collections</button>
+                    <div id="collectionsList" class="collections-list"></div>
+                </div>
+
+                <div class="form-group">
+                    <label for="collectionName">Collection/Table Name:</label>
+                    <input type="text" id="collectionName" placeholder="e.g., users, orders, products" required>
+                </div>
+
+                <div class="form-group">
+                    <label for="question">Your Question:</label>
+                    <textarea id="question" placeholder="Ask a question in natural language...&#10;&#10;Examples:&#10;- Show me all users who registered last month&#10;- Find orders with total amount greater than $100&#10;- Get the top 5 products by sales&#10;- Count how many customers are from New York" required></textarea>
+                </div>
+
+                <button class="submit-btn" onclick="submitQuery()" id="submitBtn">
+                    🔍 Ask Question
+                </button>
+
+                <div class="loading" id="loading">
+                    <div class="spinner"></div>
+                    <p>Processing your question...</p>
+                </div>
+            </div>
+
+            <div class="example-queries">
+                <h3>💡 Example Questions</h3>
+                <ul class="example-list">
+                    <li onclick="setExample('Show me all users who registered in the last 7 days')">Show me all users who registered in the last 7 days</li>
+                    <li onclick="setExample('Find orders with total amount greater than $500')">Find orders with total amount greater than $500</li>
+                    <li onclick="setExample('Get the top 10 products by sales volume')">Get the top 10 products by sales volume</li>
+                    <li onclick="setExample('Count how many customers are from California')">Count how many customers are from California</li>
+                    <li onclick="setExample('Show me recent orders with their customer details')">Show me recent orders with their customer details</li>
+                </ul>
+            </div>
+
+            <div class="results-section" id="resultsSection">
+                <div class="result-card">
+                    <div class="result-header">
+                        <div class="result-title">Query Results</div>
+                        <div class="result-meta">
+                            <div class="meta-item">
+                                <span>Database:</span>
+                                <strong id="resultDatabase">-</strong>
+                            </div>
+                            <div class="meta-item">
+                                <span>Collections:</span>
+                                <strong id="resultCollections">-</strong>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="query-display" id="queryDisplay">
+                        <strong>Generated Query:</strong><br>
+                        <span id="generatedQuery">-</span>
+                    </div>
+
+                    <div id="resultsContent">
+                        <!-- Results will be displayed here -->
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const API_BASE_URL = 'http://localhost:8080/api';
+
+        async function loadCollections() {
+            const collectionsList = document.getElementById('collectionsList');
+            const collectionsBtn = document.querySelector('.collections-btn');
+            
+            // Toggle the collections list
+            if (collectionsList.style.display === 'block') {
+                // Hide the list
+                collectionsList.style.display = 'none';
+                collectionsBtn.textContent = '📋 View Available Collections';
+                return;
+            }
+            
+            // Show the list and load collections
+            try {
+                collectionsBtn.textContent = '⏳ Loading...';
+                const response = await fetch(`${API_BASE_URL}/collections`);
+                const collections = await response.json();
+                
+                collectionsList.style.display = 'block';
+                
+                if (collections.length === 0) {
+                    collectionsList.innerHTML = '<div class="collection-item">No collections found</div>';
+                } else {
+                    collectionsList.innerHTML = collections.map(collection => 
+                        `<div class="collection-item" onclick="selectCollection('${collection}')">${collection}</div>`
+                    ).join('');
+                }
+                
+                collectionsBtn.textContent = '📋 Hide Collections';
+            } catch (error) {
+                console.error('Error loading collections:', error);
+                alert('Error loading collections. Please check if the server is running.');
+                collectionsBtn.textContent = '📋 View Available Collections';
+            }
+        }
+
+        function setExample(question) {
+            document.getElementById('question').value = question;
+        }
+
+        function selectCollection(collectionName) {
+            document.getElementById('collectionName').value = collectionName;
+            // Optionally hide the collections list after selection
+            const collectionsList = document.getElementById('collectionsList');
+            const collectionsBtn = document.querySelector('.collections-btn');
+            collectionsList.style.display = 'none';
+            collectionsBtn.textContent = '📋 View Available Collections';
+        }
+
+        async function submitQuery() {
+            const collectionName = document.getElementById('collectionName').value.trim();
+            const question = document.getElementById('question').value.trim();
+
+            if (!collectionName || !question) {
+                alert('Please provide both collection name and question.');
+                return;
+            }
+
+            // Show loading state
+            const submitBtn = document.getElementById('submitBtn');
+            const loading = document.getElementById('loading');
+            const resultsSection = document.getElementById('resultsSection');
+
+            submitBtn.disabled = true;
+            loading.style.display = 'block';
+            resultsSection.style.display = 'none';
+
+            try {
+                // Modify the question to include collection context
+                const contextualQuestion = `In the ${collectionName} collection: ${question}`;
+                
+                const response = await fetch(`${API_BASE_URL}/query`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify({
+                        question: contextualQuestion
+                    })
+                });
+
+                const result = await response.json();
+
+                if (response.ok) {
+                    displayResults(result);
+                } else {
+                    displayError(result.error || 'An error occurred while processing your query.');
+                }
+            } catch (error) {
+                console.error('Error:', error);
+                displayError('Failed to connect to the server. Please check if the server is running.');
+            } finally {
+                submitBtn.disabled = false;
+                loading.style.display = 'none';
+            }
+        }
+
+        function displayResults(result) {
+            const resultsSection = document.getElementById('resultsSection');
+            const resultDatabase = document.getElementById('resultDatabase');
+            const resultCollections = document.getElementById('resultCollections');
+            const generatedQuery = document.getElementById('generatedQuery');
+            const resultsContent = document.getElementById('resultsContent');
+
+            // Set metadata
+            resultDatabase.textContent = result.database || 'N/A';
+            resultCollections.textContent = result.collections ? result.collections.join(', ') : 'N/A';
+            
+            // Display the generated query
+            generatedQuery.textContent = JSON.stringify(result.query, null, 2);
+
+            // Display results
+            if (result.results && result.results.length > 0) {
+                const table = createResultsTable(result.results);
+                resultsContent.innerHTML = `
+                    <h3>Results (${result.results.length} records)</h3>
+                    ${table}
+                `;
+            } else {
+                resultsContent.innerHTML = `
+                    <div class="success-message">
+                        Query executed successfully, but no results were found.
+                    </div>
+                `;
+            }
+
+            resultsSection.style.display = 'block';
+        }
+
+        function createResultsTable(results) {
+            if (!results || results.length === 0) return '';
+
+            const firstResult = results[0];
+            const columns = Object.keys(firstResult);
+
+            let tableHTML = '<table class="results-table"><thead><tr>';
+            
+            // Create header row
+            columns.forEach(column => {
+                tableHTML += `<th>${column}</th>`;
+            });
+            tableHTML += '</tr></thead><tbody>';
+
+            // Create data rows
+            results.forEach(row => {
+                tableHTML += '<tr>';
+                columns.forEach(column => {
+                    const value = row[column];
+                    let displayValue = value;
+                    
+                    // Handle different data types
+                    if (value === null || value === undefined) {
+                        displayValue = '<em>null</em>';
+                    } else if (typeof value === 'object') {
+                        displayValue = JSON.stringify(value);
+                    } else if (typeof value === 'boolean') {
+                        displayValue = value ? '✅ Yes' : '❌ No';
+                    } else if (typeof value === 'string' && value.length > 100) {
+                        displayValue = value.substring(0, 100) + '...';
+                    }
+
+                    tableHTML += `<td>${displayValue}</td>`;
+                });
+                tableHTML += '</tr>';
+            });
+
+            tableHTML += '</tbody></table>';
+            return tableHTML;
+        }
+
+        function displayError(message) {
+            const resultsSection = document.getElementById('resultsSection');
+            const resultsContent = document.getElementById('resultsContent');
+
+            resultsContent.innerHTML = `
+                <div class="error-message">
+                    ❌ ${message}
+                </div>
+            `;
+
+            resultsSection.style.display = 'block';
+        }
+
+        // Allow Enter key to submit
+        document.getElementById('question').addEventListener('keydown', function(e) {
+            if (e.key === 'Enter' && e.ctrlKey) {
+                submitQuery();
+            }
+        });
+
+        // Auto-focus on collection name input
+        document.getElementById('collectionName').focus();
+    </script>
+</body>
+</html>

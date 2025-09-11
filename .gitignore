@@ -41,9 +41,8 @@ buildNumber.properties
 *.iml
 *.ipr
 .vscode/
-.settings/
-.project
-.classpath
+*.swp
+*.swo
 
 # OS
 .DS_Store
@@ -55,7 +54,10 @@ ehthumbs.db
 Thumbs.db
 
 # Application specific
-application-dev.properties
+application-local.properties
 application-prod.properties
-*.db
-*.sqlite
+*.env
+.env
+
+# Sensitive configuration files
+src/main/resources/application-secret.properties

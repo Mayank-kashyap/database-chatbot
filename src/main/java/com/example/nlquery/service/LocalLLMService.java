@@ -16,6 +16,7 @@ import java.util.Map;
  * Service for interacting with local LLM to convert natural language to MongoDB queries
  */
 @Slf4j
+
 @Service
 public class LocalLLMService {
     
